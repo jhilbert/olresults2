@@ -71,7 +71,7 @@
     $("modes").innerHTML=modes.map(([id,label])=>`<button type="button" data-mode="${id}" aria-pressed="${mode===id}">${label}</button>`).join("");
     $("year-control").hidden=mode==="success";
     $("search-control").hidden=mode==="success";
-    $("year").innerHTML=`<option value="all">Alle Jahre</option>${years.map(y=>`<option value="${y}" ${year===y?"selected":""}>${y}</option>`).join("")}`;
+    $("year").innerHTML=`<option value="all">Alle seit 2013</option>${years.map(y=>`<option value="${y}" ${year===y?"selected":""}>${y}</option>`).join("")}`;
     const selected=year==="all"?available:available.filter(r=>seasonYear(r.date,r.sport_type)===year);
     $("content").innerHTML=mode==="success"?success(national,vienna):summary(selected)+peopleTable(selected);
     $("data-status").textContent=`Auswertung erstellt am ${new Date(data.generated_at).toLocaleDateString("de-AT")} · automatisiert aus Ergebnislisten; Fehler sind möglich.`;

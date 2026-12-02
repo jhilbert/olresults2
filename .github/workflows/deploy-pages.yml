@@ -86,6 +86,7 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          retention-days: 30
 
   deploy:
     needs: build

@@ -1,0 +1,107 @@
+name: Deploy frontend only
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test frontend
+        run: node --test tests/test_club_embed.js
+
+      - name: Find latest published Pages artifact
+        id: previous
+        shell: bash
+        run: |
+          set -euo pipefail
+          runs=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?branch=main&status=success&per_page=100" \
+            --jq '.workflow_runs[] | select(.name == "Build and deploy Pages" or .name == "Deploy frontend only") | [.id,.head_sha] | @tsv')
+          while IFS=$'\t' read -r run sha; do
+            [ -n "$run" ] || continue
+            if gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/artifacts" \
+              --jq '.artifacts | any(.name == "github-pages" and .expired == false)' | grep -qx true; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              echo "Using published artifact from run $run ($sha)"
+              exit 0
+            fi
+          done <<< "$runs"
+          echo 'No unexpired successful Pages artifact: run the full build first.' >&2
+          exit 1
+
+      - name: Check that only frontend files changed
+        env:
+          BASE_SHA: ${{ steps.previous.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$BASE_SHA" "$GITHUB_SHA" || { echo 'Published build is not an ancestor of the selected revision.' >&2; exit 1; }
+          git diff --name-only "$BASE_SHA" "$GITHUB_SHA" > "$RUNNER_TEMP/changed-files"
+          while IFS= read -r file; do
+            case "$file" in
+              site/*.html|site/*.css|site/*.js|tests/*|.github/workflows/*|site/*/README.md) ;;
+              *) echo "Not a frontend-only change: $file. Run the full build instead." >&2; exit 1 ;;
+            esac
+          done < "$RUNNER_TEMP/changed-files"
+
+      - name: Reuse published data and overlay frontend
+        env:
+          BASE_RUN: ${{ steps.previous.outputs.run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous" "$RUNNER_TEMP/pages"
+          gh run download "$BASE_RUN" --name github-pages --dir "$RUNNER_TEMP/previous"
+          tar -xf "$RUNNER_TEMP/previous/artifact.tar" -C "$RUNNER_TEMP/pages"
+          (cd "$RUNNER_TEMP/pages" && find . -type f ! -name '*.html' ! -name '*.css' ! -name '*.js' -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/data-before.sha256"
+          while IFS= read -r file; do
+            case "$file" in
+              site/*.html|site/*.css|site/*.js)
+                target="$RUNNER_TEMP/pages/${file#site/}"
+                if [ -f "$file" ]; then install -D "$file" "$target"; else rm -f -- "$target"; fi ;;
+            esac
+          done < "$RUNNER_TEMP/changed-files"
+          # Cache-bust relative CSS/JS in the existing and overlaid HTML;
+          # JSON and database files from the published artifact remain intact.
+          python3 - <<'PY'
+          import os, pathlib, re
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'pages'
+          version = os.environ['GITHUB_SHA'][:8] + '-' + os.environ['GITHUB_RUN_NUMBER']
+          pattern = re.compile(r'((?:src|href)="(?!https?:|//|data:)[^"]+?\.(?:js|css))(?:\?[^"#]*)?"')
+          for path in root.rglob('*.html'):
+              original = path.read_text(encoding='utf-8')
+              updated = pattern.sub(lambda m: m.group(1) + '?v=' + version + '"', original)
+              updated = re.sub(r'window\.OLR_BUILD="[^"]*"', 'window.OLR_BUILD="' + version + '"', updated)
+              path.write_text(updated, encoding='utf-8')
+          PY
+          (cd "$RUNNER_TEMP/pages" && find . -type f ! -name '*.html' ! -name '*.css' ! -name '*.js' -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/data-after.sha256"
+          cmp "$RUNNER_TEMP/data-before.sha256" "$RUNNER_TEMP/data-after.sha256"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages
+          retention-days: 30
+
+      - name: Deploy Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

@@ -14,6 +14,7 @@ test("embed uses only club medal data, team totals and non-navigating details", 
   const ctx=vm.createContext({window:{OLRDomainRules:rules},document:{getElementById:id=>elements[id]},fetch:async()=>({ok:true,json:async()=>payload}),console});
   vm.runInContext(fs.readFileSync(path.join(root,"embed.js"),"utf8"),ctx);
   await new Promise(resolve=>setImmediate(resolve));
+  assert.match(elements.year.innerHTML,/<option value="all">Alle seit 2013<\/option>/);
   assert.match(elements['data-status'].textContent,/^Auswertung erstellt am /);
   assert.doesNotMatch(elements['data-status'].textContent,/Daten: OLResults/);
   assert.doesNotMatch(elements['data-status'].textContent,/TVN Wien/);
