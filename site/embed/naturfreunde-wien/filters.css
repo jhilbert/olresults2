@@ -16,6 +16,7 @@
   letter-spacing: .08em;
   text-transform: uppercase;
 }
+.view-filters [hidden] { display: none; }
 .filter select {
   appearance: none;
   -webkit-appearance: none;
@@ -40,9 +41,18 @@
 .filter select:focus-visible { outline: 3px solid #83c3d2; outline-offset: 2px; border-color: #24657e; }
 #year-control { margin: 0; }
 #year-control select { min-width: 150px; }
+#runner-search {
+  width: 220px; min-height: 44px; padding: 9px 15px;
+  border: 1px solid #c6d9e0; border-radius: 10px;
+  background: #f6fafb; color: #173c5c; font: inherit;
+  font-size: 14px; letter-spacing: 0; text-transform: none;
+}
+#runner-search:focus-visible { outline: 3px solid #83c3d2; outline-offset: 2px; }
 @media (max-width: 600px) {
-  .view-filters { gap: 10px; }
+  .view-filters { gap: 10px; flex-wrap: wrap; }
   .view-filters .filter { flex: 1 1 0; min-width: 0; }
   .view-filters .filter select { width: 100%; min-width: 0; max-width: 100%; }
   .view-filters .filter:only-child { flex: 0 1 220px; }
+  #search-control { flex: 1 0 100%; }
+  #runner-search { width: 100%; box-sizing: border-box; }
 }

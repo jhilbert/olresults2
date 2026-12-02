@@ -48,6 +48,7 @@ class LocalSyncTests(unittest.TestCase):
             "ingest/identity_state.py",
             "build/build_db.py",
             "build/build_wolv_pilot.py",
+            "build/export_wolv_titles.js",
             "build/validate_db.py",
         ])
 

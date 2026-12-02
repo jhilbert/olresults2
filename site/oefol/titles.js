@@ -4,6 +4,7 @@
   // A surname by itself is not a person identifier, even within one event.
   const personKey = member => {
     const key = nameKey(member.name);
+    if (['rose marie reindl','rose marie pfeiffer','rose marie pfeifer'].includes(key)) return 'confirmed:rose-marie-reindl-pfeiffer';
     // 2014 source prints Alexander; the specific ANNE results name Xander.
     // Do not infer that all older Alexander Berger rows are the same person.
     if (key === 'xander berger' || (key === 'alexander berger' && ['tablepress-18:row-45','tablepress-18:row-75'].includes(member.source_row))) return 'confirmed:xander-berger-2439';
@@ -50,7 +51,7 @@
           // Preserve accents and distinct spellings; no unverified identity merge.
           const id = personKey(member);
           const confirmedNames = {'confirmed:1727':'Helga KOLB / Helga KROMP-KOLB', 'confirmed:katja-bonek-gassner':'Katja BONEK / Katja GASSNER', 'confirmed:claudia-kuenzel-bonek':'Claudia KÜNZEL / Claudia BONEK', 'confirmed:ursula-kadan-fesselhofer':'Ursula KADAN / Ursula FESSELHOFER', 'confirmed:lucie-boehm-rothauer':'Lucie BÖHM / Lucie ROTHAUER', 'confirmed:elisabeth-nagy-knapp':'Elisabeth NAGY / Elisabeth KNAPP', 'confirmed:gernot-kerschbaumer-ymsen':'Gernot KERSCHBAUMER / Gernot YMSÉN', 'confirmed:regina-mandl-habenicht':'Regina MANDL / Regina HABENICHT', 'confirmed:waltraud-koepl-fesselhofer':'Waltraud KÖPL / Traude FESSELHOFER', 'confirmed:andrea-eisl-strasser':'Andrea EISL / Andrea STRASSER', 'confirmed:christine-mueller-gathercole':'Christine MÜLLER / Christine GATHERCOLE', 'confirmed:bati-tobler-fuchs':'Bati TOBLER / Bati FUCHS', 'confirmed:sonja-zinkl-reisinger':'Sonja ZINKL / Sonja REISINGER-ZINKL', 'confirmed:elisabeth-hohenwarter-sandrisser':'Elisabeth HOHENWARTER / Lisi SANDRISSER', 'confirmed:thea-lillehov-schneider':'Thea LILLEHOV / Thea SCHNEIDER-LILLEHOV', 'confirmed:michaela-gigon':'Michaela GIGON', 'confirmed:wolfgang-kradischnig':'Wolfgang KRADISCHNIG', 'confirmed:guenter-kradischnig':'Günter KRADISCHNIG'};
-          const display = (id === 'confirmed:xander-berger-2439' ? 'Xander BERGER' : id === 'unresolved:berger-2006-lang' ? 'Alexander BERGER (Zuordnung offen)' : confirmedNames[id]) || (id.includes(':barbara-tobler') ? 'Barbara TOBLER (Zuordnung offen)' : null) || member.display_name || (/\s/.test(name) ? name : `${name} (Vorname fehlt)`);
+          const display = (id === 'confirmed:rose-marie-reindl-pfeiffer' ? 'Rose Marie REINDL / Rose Marie PFEIFFER' : id === 'confirmed:xander-berger-2439' ? 'Xander BERGER' : id === 'unresolved:berger-2006-lang' ? 'Alexander BERGER (Zuordnung offen)' : confirmedNames[id]) || (id.includes(':barbara-tobler') ? 'Barbara TOBLER (Zuordnung offen)' : null) || member.display_name || (/\s/.test(name) ? name : `${name} (Vorname fehlt)`);
           add(id, display, award);
         } else {
           add(club || '(Verein unbekannt)', club || 'Verein unbekannt', award);

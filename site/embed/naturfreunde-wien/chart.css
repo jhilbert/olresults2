@@ -1,15 +1,13 @@
-/* Wide, deliberately scrollable chart: two legible values per season. */
-.chart-scroll { border: 1px solid #e2e9ec; border-radius: 8px; overscroll-behavior-x: contain; }
-.chart-scroll-hint { color: #466a79; font-size: 12px; font-weight: 650; margin: 12px 0 7px; }
-.chart { width: max-content; min-width: 100%; height: 230px; gap: 8px; padding: 20px 12px 0; }
-.chart-year { width: 48px; min-width: 48px; flex: none; gap: 2px; }
-.bar-wrap { width: 22px; position: relative; display: flex; justify-content: center; flex: none; }
-.bar-wrap .bar { width: 15px; height: 100%; min-height: 0; }
-.bar-value { position: absolute; bottom: calc(100% + 3px); left: 0; width: 100%; text-align: center; font-size: 11px; line-height: 14px; font-weight: 750; }
-.national-value { color: #173c5c; }
-.vienna-value { color: #216c7b; }
-.chart-year > span { font-size: 11px; }
-@media (max-width: 600px) {
-  .chart { height: 210px; }
-  .chart-year { width: 48px; min-width: 48px; }
-}
+/* Two horizontal bars per season: exact values remain visible at every width. */
+.history-chart { margin-top:14px; border:1px solid #e2e9ec; border-radius:10px; padding:4px 14px; }
+.history-year { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid #edf2f4; }
+.history-year:last-child { border-bottom:0; }
+.history-year-label { font-size:13px; font-variant-numeric:tabular-nums; color:#48636f; }
+.history-bars { display:grid; gap:4px; min-width:0; }
+.history-bar-row { display:flex; align-items:center; gap:8px; min-width:0; height:15px; }
+.history-track { display:block; flex:1; height:12px; min-width:0; background:#f4f7f8; border-radius:3px; }
+.history-bar { display:block; height:100%; min-width:0; border-radius:3px; }
+.history-value { width:32px; flex:none; text-align:right; font-size:12px; line-height:1; font-variant-numeric:tabular-nums; }
+.national-value { color:#173c5c; }
+.vienna-value { color:#216c7b; }
+@media(max-width:600px){.history-chart{padding:3px 10px}.history-year{grid-template-columns:42px minmax(0,1fr);gap:8px}.history-value{width:29px}}

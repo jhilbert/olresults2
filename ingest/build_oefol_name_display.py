@@ -27,7 +27,12 @@ def build(awards, users, confirmations, corrections=None):
     formats['Helga Kolb'] = {'first_name': 'Helga', 'last_name': 'Kolb'}
     rows = {(m['source_row'],m['name']): m for a in awards for m in a['members']}
     ids = {u['oefol_id']: u for u in users}
+    seen_confirmations = set()
     for c in confirmations:
+        identity = (c['source_row'], c['source_name'])
+        if identity in seen_confirmations:
+            raise ValueError(f"Doppelte Personenbestätigung: {identity}")
+        seen_confirmations.add(identity)
         member = rows.get((c['source_row'],c['source_name']))
         user = ids.get(c['oefol_id']) if c.get('oefol_id') else None
         if not member or member['name'] != c['source_name']:

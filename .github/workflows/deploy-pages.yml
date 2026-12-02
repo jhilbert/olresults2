@@ -48,6 +48,9 @@ jobs:
       - name: Build independent WOLV archive
         run: python3 build/build_wolv_pilot.py --copy-source
 
+      - name: Build WOLV champions table
+        run: node build/export_wolv_titles.js
+
       - name: Validate database before publishing
         run: python3 build/validate_db.py
 
@@ -75,8 +78,8 @@ jobs:
           sed -i "s/style.css\"/style.css?v=$V\"/; s/domain_rules.js\"/domain_rules.js?v=$V\"/; s/app.js\"/app.js?v=$V\"/" site/index.html
           sed -i "s#<script src=\"app.js?v=$V\"></script>#<script>window.OLR_BUILD=\"$V\";</script>\n<script src=\"app.js?v=$V\"></script>#" site/index.html
           sed -i "s/style.css\"/style.css?v=$V\"/; s/review.js\"/review.js?v=$V\"/" site/review.html
-          sed -i "s#../style.css\"#../style.css?v=$V\"#; s/wolv.css\"/wolv.css?v=$V\"/; s/wolv.js\"/wolv.js?v=$V\"/" site/wolv/index.html
-          sed -i "s#../../domain_rules.js\"#../../domain_rules.js?v=$V\"#; s/embed.css\"/embed.css?v=$V\"/; s/chart.css\"/chart.css?v=$V\"/; s/filters.css\"/filters.css?v=$V\"/; s/embed.js\"/embed.js?v=$V\"/" site/embed/naturfreunde-wien/index.html
+          sed -i "s#../style.css\"#../style.css?v=$V\"#; s/wolv.css\"/wolv.css?v=$V\"/; s/wolv.js\"/wolv.js?v=$V\"/; s/title_categories.js\"/title_categories.js?v=$V\"/; s/titles.js\"/titles.js?v=$V\"/" site/wolv/index.html
+          sed -i "s#../../domain_rules.js\"#../../domain_rules.js?v=$V\"#; s/embed.css\"/embed.css?v=$V\"/; s/chart.css[^\"]*\"/chart.css?v=$V\"/; s/filters.css\"/filters.css?v=$V\"/; s/embed.js[^\"]*\"/embed.js?v=$V\"/" site/embed/naturfreunde-wien/index.html
           sed -i "s#<script defer src=\"embed.js?v=$V\"></script>#<script>window.OLR_BUILD=\"$V\";</script><script defer src=\"embed.js?v=$V\"></script>#" site/embed/naturfreunde-wien/index.html
 
       - name: Upload Pages artifact

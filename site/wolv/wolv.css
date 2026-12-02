@@ -28,3 +28,21 @@
 .wolv-uncertain { color: #695526; font-size: 13px; line-height: 1.5; }
 .wolv-card details { font-size: 12px; color: #6c635e; margin-top: 10px; }
 .wolv-card summary { cursor: pointer; }
+.wolv-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
+.wolv-tabs button { border:1px solid #d5c9b8; border-radius:.6rem; padding:.65rem 1rem; background:#fff; color:#725300; font-weight:700; cursor:pointer; }
+.wolv-tabs button[aria-pressed="true"] { background:#846000; color:white; border-color:#846000; }
+.wolv-scope { color:#625c55; font-size:.9rem; }
+.title-filters { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:1rem 0; padding:16px; background:#fff; border:1px solid #e7e5e5; border-radius:14px; box-shadow:0 5px 22px #1d1e2608; }
+.title-filters label { display:grid; gap:3px; min-width:0; color:#555963; font-size:.72rem; font-weight:750; letter-spacing:.025em; }
+.title-filters select,.title-filters input { width:100%; min-width:0; min-height:38px; border:1px solid #d8d9dc; border-radius:8px; padding:7px 10px; background-color:#fbfbfb; color:#232631; font:inherit; font-size:.85rem; }
+.title-filters select { appearance:none; -webkit-appearance:none; padding-right:38px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23846000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 11px center; text-overflow:ellipsis; cursor:pointer; }
+.title-filters select:focus-visible,.title-filters input:focus-visible { outline:3px solid #d7bd75; outline-offset:2px; }
+@media(max-width:800px){.title-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}.title-filters label:last-child{grid-column:span 2}}
+.title-table-wrap { overflow-x:auto; background:white; border:1px solid #e6e1d9; border-radius:.7rem; }
+.title-table { width:100%; border-collapse:collapse; }
+.title-table th,.title-table td { padding:.65rem .8rem; text-align:left; border-bottom:1px solid #e6e1d9; }
+.title-table th { font-size:.76rem; text-transform:uppercase; color:#6f6860; }
+.title-table .title-number { text-align:right; background:#fff6dc; font-weight:700; }
+.title-expand { color:#754f00; border:0; background:none; padding:0; cursor:pointer; font-weight:700; text-align:left; }
+.title-rank { color:#898177; font-size:.85em; }
+#wolv-titles[hidden],#wolv-check[hidden],.title-table tr[hidden] { display:none; }

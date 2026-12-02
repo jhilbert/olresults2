@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'ingest'))
 import structure_oefol_meistertafel as source
 import audit_oefol_name_evidence as name_audit
+import build_oefol_name_display as name_display
 
 
 class MeistertafelTests(unittest.TestCase):
@@ -19,6 +20,12 @@ class MeistertafelTests(unittest.TestCase):
         self.assertIn('anna sophie mayr', name_audit.result_names('Foidl Elena + Mayr Anna Sophie'))
         self.assertIn('irene greiner loschnigg', name_audit.result_names('Greiner-Löschnigg Irene'))
         self.assertNotIn('loschnigg greiner irene', name_audit.result_names('Greiner-Löschnigg Irene'))
+
+    def test_name_display_rejects_duplicate_confirmations(self):
+        awards = [{'members': [{'source_row': 'r1', 'name': 'Original'}]}]
+        c = {'source_row': 'r1', 'source_name': 'Original', 'first_name': 'A', 'last_name': 'B', 'oefol_id': None}
+        with self.assertRaisesRegex(ValueError, 'Doppelte Personenbestätigung'):
+            name_display.build(awards, [], [c, c])
 
     def test_every_nonempty_source_row_is_accounted_for(self):
         rows = self.data['source_rows']
@@ -219,6 +226,8 @@ class MeistertafelTests(unittest.TestCase):
             ('tablepress-7:row-105', 'Nikolas Hinterplattner', 'Nikolaus Hinterplattner', 8899),
             ('tablepress-7:row-228', 'Maria Varga', 'Marie Varga', 8332),
             ('tablepress-18:row-143', 'Wiliam FENK', 'William Fenk', 7161),
+            ('tablepress-47:row-49', 'Reiterer', 'Wolfgang Reiterer', 4081),
+            ('tablepress-24:row-200', 'Tina Wilfing', 'Tina Wilfinger', 2591),
             ('tablepress-10:row-160', 'Katja Walther', 'Katja Walther', None),
             ('tablepress-7:row-194', 'Katja Walther', 'Katja Walther', None),
             ('tablepress-7:row-211', 'Katja Walther', 'Katja Walther', None),

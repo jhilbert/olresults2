@@ -6,11 +6,19 @@
 </head><body>
 <header><div class="wrap header-inner"><a class="brand" href="../index.html#/">OL<span>Results</span></a><nav class="nav"><a href="../index.html#/events">Wettkämpfe</a><a href="../index.html#/clubs">Vereine</a><a href="../index.html#/runners">Läufer:innen</a><a class="active" href="./">Wiener MS</a></nav></div></header>
 <main class="wrap wolv-page"><p class="wolv-eyebrow">UNABHÄNGIGES QUELLENARCHIV</p><h1>Wiener Meisterschaften</h1>
+<nav class="wolv-tabs" aria-label="Wiener Meisterschaften"><button type="button" data-wolv-page="titles" aria-pressed="true">Meistertafel</button><button type="button" data-wolv-page="check" aria-pressed="false">WOLV-Abgleich</button></nav>
+<section id="wolv-titles"><p class="sub">Wiener Meistertitel nach Jahr, Bewerb, Läufer:in und Verein.</p>
+<p class="wolv-scope">1972–1993: allgemeine Langdistanz · 1994–2012: WOLV-Jahreslisten · ab 2013: ANNE-Ergebnislisten. Teamtitel zählen je Team einmal.</p>
+<p class="wolv-scope">Historische Namen und Vereinsbezeichnungen sind nicht durchgehend über Personen-IDs abgeglichen. Quellen: <a href="http://www.wolv.at/docs/landesmeisterD.pdf">Langdistanz Damen</a> · <a href="http://www.wolv.at/docs/landesmeisterH.pdf">Langdistanz Herren</a> · <a href="http://www.wolv.at/docs/landesmeisterMed.pdf">Medaillenspiegel</a>.</p>
+<div class="title-filters"><label>Jahr<select id="title-year"><option value="">Alle Jahre</option></select></label><label>Bewerb<select id="title-format"><option value="">Alle Bewerbe</option></select></label><label>Alterskategorie<select id="title-category"><option value="">Alle Kategorien</option></select></label><label>Verein<select id="title-club"><option value="">Alle Vereine</option></select></label><label>Läufer:in suchen<input id="title-search" type="search" placeholder="Vor- oder Nachname"></label></div>
+<nav class="wolv-tabs title-views" aria-label="Ansicht wählen"><button data-title-view="awards" aria-pressed="true">Meistertafel</button><button data-title-view="people" aria-pressed="false">Läufer:innen</button><button data-title-view="clubs" aria-pressed="false">Vereine</button></nav>
+<div id="title-results" aria-live="polite">Lade Meistertitel …</div></section>
+<section id="wolv-check" hidden>
 <p class="sub">Medaillen und Hinweise aus den offiziellen WOLV-Jahreslisten.</p>
 <div class="wolv-controls"><div><label for="wolv-year">Jahr</label> <select id="wolv-year" aria-label="WOLV-Jahr auswählen"></select></div>
 <label class="wolv-filter"><input id="wolv-hide-green" type="checkbox"> Grüne Einträge ausblenden</label></div>
 <p class="wolv-source"><a id="wolv-source" href="#" target="_blank" rel="noopener">Original-Medaillenliste ansehen ↗</a> <span id="wolv-year-note"></span></p>
 <p class="sub dim">✓ Übereinstimmung mit ANNE; „WOLV-Podium · Altersrekonstruktion“ ist kein unabhängiger Podiumsvergleich. Ein einzelnes ✓ bei „keine Wertung“, „nicht ausgetragen“, abgesagten Bewerben oder einem Verweis auf eine gemeinsame Wertung kennzeichnet nur den WOLV-Hinweis · ✕ eindeutig abweichend · ✓ ANNE korrekt: Abweichung geprüft, ANNE-Ergebnis bestätigt · ? nicht eindeutig vergleichbar. Eine fehlende ANNE-Zuordnung ist kein Fehlernachweis.</p>
-<div id="wolv-archive" aria-live="polite"><p>Lade WOLV-Liste und Vergleich …</p></div></main>
+<div id="wolv-archive" aria-live="polite"><p>Lade WOLV-Liste und Vergleich …</p></div></section></main>
 <footer><div class="wrap">Quelle: <a id="wolv-external" href="http://www.wolv.at/download.php">WOLV</a> · Vergleich: ANNE und OLResults</div></footer>
-<script src="wolv.js"></script></body></html>
+<script src="wolv.js"></script><script src="title_categories.js"></script><script src="titles.js"></script></body></html>

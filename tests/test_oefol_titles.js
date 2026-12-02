@@ -5,6 +5,12 @@ const awards = [
   {id:'2', title_type:'ÖM', club:'A', members:[{name:'A One'},{name:'C Three',club:'B'}]},
 ];
 const label = x => x || '';
+const reindl = ['Rose Marie Reindl', 'Rose Marie Pfeiffer', 'Rose Marie Pfeifer'].map((name,i)=>({id:`reindl-${i}`,title_type:'ÖM',club:'A',members:[{name}]}));
+const reindlGroup = aggregate(reindl,'people',label);
+assert.equal(reindlGroup.length,1);
+assert.equal(reindlGroup[0].name,'Rose Marie REINDL / Rose Marie PFEIFFER');
+assert.equal(reindlGroup[0].total,3);
+assert.equal(membersForGroup(reindl[2],'people',reindlGroup[0].name,label,reindlGroup[0].key).length,1);
 const bergers = [
   {id:'2014',title_type:'ÖM',club:'A',members:[{name:'Alexander Berger',source_row:'tablepress-18:row-45'}]},
   {id:'2013',title_type:'ÖM',club:'A',members:[{name:'Xander Berger',source_row:'tablepress-19:row-187'}]},

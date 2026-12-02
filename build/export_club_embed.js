@@ -19,7 +19,10 @@ const context = vm.createContext({window:{OLRDomainRules:rules}, document:{getEl
 vm.runInContext(source.slice(0, boot) + `\nquery = (sql, params=[]) => runSql(sql,params);\nglobalThis.national = fetchPodiums({club:'Naturfreunde Wien',dw:{sql:'',params:[]},includeAdditional:true}).filter(r => ['ÖM','ÖSTM'].includes(r.championship) && isMedalRank(r.national_rank));\nglobalThis.vienna = fetchRegionalPodiums({jurisdiction:'WIEN',club:'Naturfreunde Wien',dw:{sql:'',params:[]}});`, context);
 const fields = ["result_id","rank","national_rank","category","category_full","result_kind","championship","status","team_number","team_name","note","result_list_id","event_id","event_title","sport_type","stage_title","stage_id","stage_number","date","person_id","person_name","observed_name","club_name","regional_entry_id","identity_basis"];
 const compact = rows => Array.from(rows, r => Object.fromEntries(fields.filter(k => r[k] != null).map(k => [k,r[k]])));
-const history = JSON.parse(fs.readFileSync(path.join(root,"site/data/club-success-history.json"),"utf8")).clubs["Naturfreunde Wien"];
+const clubHistory = JSON.parse(fs.readFileSync(path.join(root,"site/data/club-success-history.json"),"utf8")).clubs["Naturfreunde Wien"];
+const meistertafel = JSON.parse(fs.readFileSync(path.join(root,"site/oefol/meistertafel.json"),"utf8"));
+const wolv = JSON.parse(fs.readFileSync(path.join(root,"site/wolv/meistertitel.json"),"utf8"));
+const history = require('./club_embed_history.js')(clubHistory, meistertafel, wolv);
 const payload = {schema_version:1, generated_at:new Date().toISOString(), club:"Naturfreunde Wien", national:compact(context.national), vienna:compact(context.vienna), history};
 if (!payload.national.length || !payload.vienna.length) throw new Error("Empty club medal export");
 // Guard the projection against omitting a field used for team deduplication.

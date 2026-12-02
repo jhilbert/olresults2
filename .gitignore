@@ -8,6 +8,7 @@ data/raw/anne/files/
 site/data/results.db.gz
 site/data/championship-audit.json
 site/wolv/data.json
+site/wolv/meistertitel.json
 site/wolv/source.pdf
 site/wolv/wolv.db
 site/wolv/sources/
