@@ -74,6 +74,7 @@ jobs:
           gh run download "$BASE_RUN" --name github-pages --dir "$RUNNER_TEMP/previous"
           tar -xf "$RUNNER_TEMP/previous/artifact.tar" -C "$RUNNER_TEMP/pages"
           (cd "$RUNNER_TEMP/pages" && find . -type f ! -name '*.html' ! -name '*.css' ! -name '*.js' -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/data-before.sha256"
+          (cd "$RUNNER_TEMP/pages" && find ./wolv/sources -type f -print0 | sort -z | xargs -0 sha256sum) >> "$RUNNER_TEMP/data-before.sha256"
           while IFS= read -r file; do
             case "$file" in
               site/*.html|site/*.css|site/*.js)
@@ -84,17 +85,22 @@ jobs:
           # Cache-bust relative CSS/JS in the existing and overlaid HTML;
           # JSON and database files from the published artifact remain intact.
           python3 - <<'PY'
-          import os, pathlib, re
+          import os, pathlib, re, subprocess
           root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'pages'
           version = os.environ['GITHUB_SHA'][:8] + '-' + os.environ['GITHUB_RUN_NUMBER']
           pattern = re.compile(r'((?:src|href)="(?!https?:|//|data:)[^"]+?\.(?:js|css))(?:\?[^"#]*)?"')
-          for path in root.rglob('*.html'):
+          tracked = subprocess.check_output(['git', 'ls-files', '-z', '--', 'site/']).decode().split('\0')
+          for name in (name for name in tracked if name.endswith('.html')):
+              path = root / name.removeprefix('site/')
+              if not path.is_file():
+                  continue
               original = path.read_text(encoding='utf-8')
               updated = pattern.sub(lambda m: m.group(1) + '?v=' + version + '"', original)
               updated = re.sub(r'window\.OLR_BUILD="[^"]*"', 'window.OLR_BUILD="' + version + '"', updated)
               path.write_text(updated, encoding='utf-8')
           PY
           (cd "$RUNNER_TEMP/pages" && find . -type f ! -name '*.html' ! -name '*.css' ! -name '*.js' -print0 | sort -z | xargs -0 sha256sum) > "$RUNNER_TEMP/data-after.sha256"
+          (cd "$RUNNER_TEMP/pages" && find ./wolv/sources -type f -print0 | sort -z | xargs -0 sha256sum) >> "$RUNNER_TEMP/data-after.sha256"
           cmp "$RUNNER_TEMP/data-before.sha256" "$RUNNER_TEMP/data-after.sha256"
 
       - uses: actions/upload-pages-artifact@v3
