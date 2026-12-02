@@ -10,7 +10,7 @@
     "championship_rule_set": 10,
     "championship_source_entry": 746,
     "club_jurisdiction": 54,
-    "event": 3670,
+    "event": 3675,
     "national_minimum_starters": 3222,
     "official_national_title": 254,
     "person": 29515,
@@ -32,7 +32,7 @@
     "decisions": 1739,
     "people": 135
   },
-  "logical_sha256": "9b8a4308093c92b4618d4e95f90dd8147ae06062b4335aa347566e40c34090cb",
+  "logical_sha256": "c22a7ad0e0dd1a106025bd9db9adf06eaf870552f53c3441f48d8db6908ea8e7",
   "quality": {
     "awards_without_positive_eligibility": 0,
     "club_evidence_mismatch": 0,
