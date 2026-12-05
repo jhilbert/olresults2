@@ -5,7 +5,10 @@ One title is a source award; a team has multiple source members. Every source
 row remains inspectable, including headings and rows that cannot be classified.
 """
 import argparse
+import csv
 import hashlib
+import html
+import io
 import json
 import re
 from pathlib import Path
@@ -17,6 +20,14 @@ OUT = ROOT / 'site/oefol/meistertafel.json'
 SOURCE_SHA256 = '0bd215192f8c15da76062c1c47144a52f488af812e3de910728e58130651cb7d'
 SNAPSHOT_2026 = ROOT / 'data/review/archived_sources/oefol/meistertafel-2026-11-25.html'
 SHA256_2026 = 'c0423643da0e44dcfb117f8d2547065b255201002628b0b1c3420576ed92d0ea'
+SUPPLEMENT_DIR = ROOT / 'data/review/archived_sources/oefol/supplement-2026-12-03'
+SUPPLEMENTS = {
+    '16-OL-Meistertafel-2019-2022-12-13.csv': '8f00cd3f2106b78a42180bd273d9e32d664fd1d91c57edc8c7b4fc13bdbe778f',
+    '17-MTBO-Meistertafel-2019-2022-12-13.csv': '1318b173e7d949a1e286c045aa803dc9d91dbac113e1ec22a17ebbaed0aa471c',
+    '18-Ski-O-Meistertafel-2019-2022-12-13.csv': 'fe193308e68b96e018d518086055b2882f32c0aa909ed11dbe2d60719f81ad71',
+    'meister_2021.docx': '7f19a1f378b44f0342026997763df60b739f9c33860a3db105b6186cc6401096',
+    'meister_2022.docx': 'e4f07a2b3d5760939eceb5cd735bfeb54d68042007a81fb5cb24ccfd20a375ab',
+}
 CLASS = re.compile(r'^(?:D|H|DH|D/H|H/D|H\+D|D\+H|Mixed)\s*(?:[-–]?\d|Elite|Allg)', re.I)
 TITLE = re.compile(r'(?:staats)?meister', re.I)
 SECTION = re.compile(r'^(?:ol|mtb[ -]?o|ski[ -]?o(?:l)?)(?:\s+\d{4})?$', re.I)
@@ -357,6 +368,42 @@ def structure(raw, expected_sha=SOURCE_SHA256, only_year=None):
             'awards':awards,'source_rows':source_rows}
 
 
+def imported_csv_2019(filename, raw):
+    """Adapt the supplied TablePress export, preserving rows and team grain."""
+    rows = list(csv.reader(io.StringIO(raw.decode('utf-8-sig')), delimiter=';'))
+    output = ['<details><summary>2019</summary><table id="tablepress-supplement-' + filename[:2] + '">']
+    fmt = ''
+    for number, row in enumerate(rows, 1):
+        row = [html.unescape(re.sub(r'<[^>]+>', '', value)).strip() for value in row]
+        row += [''] * (4-len(row))
+        if not any(row): continue
+        if FORMATS.fullmatch(row[0]): fmt = row[0]
+        names = [x.strip() for x in row[2].splitlines() if x.strip()]
+        clubs = [x.strip() for x in row[3].splitlines() if x.strip()]
+        if len(names) > 1 and not team_format(fmt) and not re.search(r'nacht', fmt, re.I):
+            if len(clubs) != len(names):
+                raise ValueError(f'Cannot safely split tied winners: {filename} row {number}')
+            entries = [[row[0], row[1], n, c] for n, c in zip(names, clubs)]
+        else:
+            entries = [[row[0], row[1], ', '.join(names), row[3]]]
+        for i, entry in enumerate(entries):
+            output.append(f'<tr class="row-{number}-{i}">' + ''.join('<td>'+html.escape(v)+'</td>' for v in entry) + '</tr>')
+    output.append('</table></details>')
+    synthetic = ''.join(output).encode()
+    data = structure(synthetic, hashlib.sha256(synthetic).hexdigest(), only_year=2019)
+    if any(row['kind'] == 'unclassified' for row in data['source_rows']):
+        raise ValueError(f'Unclassified source rows in {filename}: '+str([r for r in data['source_rows'] if r['kind']=='unclassified']))
+    for row in data['source_rows']:
+        number = int(re.search(r':row-(\d+)-\d+$', row['id']).group(1))
+        row['original_csv_record'] = number
+        row['original_csv_cells'] = rows[number-1]
+        row['source_snapshot'] = str((SUPPLEMENT_DIR / filename).relative_to(ROOT))
+    for award in data['awards']:
+        award['source_snapshot'] = str((SUPPLEMENT_DIR / filename).relative_to(ROOT))
+        award['notes'].append('user_supplied_oefol_source_2019')
+    return data
+
+
 def combined_data():
     original = structure(SNAPSHOT.read_bytes())
     latest = structure(SNAPSHOT_2026.read_bytes(), SHA256_2026, only_year=2026)
@@ -368,6 +415,22 @@ def combined_data():
     original['source_rows'] = latest['source_rows'] + original['source_rows']
     original['additional_sources'] = [{'year':2026, 'source_url':SOURCE_URL,
         'source_snapshot':str(SNAPSHOT_2026.relative_to(ROOT)), 'source_sha256':SHA256_2026}]
+    for filename, checksum in SUPPLEMENTS.items():
+        raw = (SUPPLEMENT_DIR / filename).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != checksum:
+            raise ValueError(f'Supplement changed: {filename}')
+        original['additional_sources'].append({'year':2019 if filename.endswith('.csv') else int(filename[8:12]),
+            'source_snapshot':str((SUPPLEMENT_DIR / filename).relative_to(ROOT)), 'source_sha256':checksum,
+            'role':'Vergleichsquelle' if filename.startswith(('16-', 'meister_')) else 'Meistertafel-Ergänzung'})
+        if filename.startswith(('17-', '18-')):
+            extra = imported_csv_2019(filename, raw)
+            existing = {a['discipline'] for a in original['awards'] if a['year'] == 2019}
+            if any(a['discipline'] in existing for a in extra['awards']):
+                raise ValueError(f'2019 discipline already present; reconcile before import: {filename}')
+            at = max(i for i, award in enumerate(original['awards']) if award['year'] == 2019) + 1
+            original['awards'][at:at] = extra['awards']
+            row_at = max(i for i, row in enumerate(original['source_rows']) if row['year'] == 2019) + 1
+            original['source_rows'][row_at:row_at] = extra['source_rows']
     return original
 
 

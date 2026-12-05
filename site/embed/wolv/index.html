@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiener Meistertafel</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../wolv/wolv.css">
+  <link rel="stylesheet" href="embed.css">
+  <script defer src="../../wolv/title_categories.js"></script>
+  <script defer src="../../wolv/titles.js"></script>
+</head>
+<body class="wolv-embed" data-title-source-base="../../wolv/">
+  <main class="embed-shell">
+    <h1>Wiener Meistertafel</h1>
+    <p class="wolv-scope">Wiener Meistertitel und Medaillen · ein Ergebnis pro Team</p>
+    <div class="embed-controls">
+      <details class="embed-filter" open>
+        <summary>Filter <span class="filter-hint">öffnen / schließen</span></summary>
+        <div class="title-filters">
+          <label>Jahr<select id="title-year"><option value="">Alle Jahre</option></select></label>
+          <label>Bewerb<select id="title-format"><option value="">Alle Bewerbe</option></select></label>
+          <label>Alterskategorie<select id="title-category"><option value="">Alle Kategorien</option></select></label>
+          <label>Verein<select id="title-club"><option value="">Alle Vereine</option></select></label>
+          <label>Läufer:in suchen<input id="title-search" type="search" placeholder="Vor- oder Nachname"></label>
+        </div>
+      </details>
+      <nav class="wolv-tabs title-views" aria-label="Ansicht wählen">
+        <button type="button" data-title-view="awards" aria-pressed="true">Meistertafel</button>
+        <button type="button" data-title-view="people" aria-pressed="false">Läufer:innen</button>
+        <button type="button" data-title-view="clubs" aria-pressed="false">Vereine</button>
+      </nav>
+    </div>
+    <div id="title-results" aria-live="polite">Lade Meistertitel …</div>
+    <p class="wolv-scope embed-source">1972–1993: allgemeine Langdistanz · 1994–2012: WOLV-Jahreslisten · ab 2013: ANNE-Ergebnislisten. Historische Angaben können unvollständig sein.</p>
+  </main>
+</body>
+</html>

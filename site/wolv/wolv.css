@@ -43,6 +43,11 @@
 .title-table th,.title-table td { padding:.65rem .8rem; text-align:left; border-bottom:1px solid #e6e1d9; }
 .title-table th { font-size:.76rem; text-transform:uppercase; color:#6f6860; }
 .title-table .title-number { text-align:right; background:#fff6dc; font-weight:700; }
+.title-medal-table .medal-gold,.title-medal-table .medal-silver,.title-medal-table .medal-bronze,.title-medal-table .medal-total { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.title-medal-table .medal-gold { background:#fff6df; }
+.title-medal-table .medal-silver { background:#f0f2f4; }
+.title-medal-table .medal-bronze { background:#fbefe8; }
+.title-medal-table .medal-total { font-weight:700; }
 .title-expand { color:#754f00; border:0; background:none; padding:0; cursor:pointer; font-weight:700; text-align:left; }
 .title-rank { color:#898177; font-size:.85em; }
 #wolv-titles[hidden],#wolv-check[hidden],.title-table tr[hidden] { display:none; }

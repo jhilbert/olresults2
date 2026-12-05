@@ -1,0 +1,18 @@
+body.wolv-embed { margin: 0; background: #faf9f7; }
+.embed-shell { width: min(1160px, calc(100% - 24px)); margin: 0 auto; padding: 14px 0 24px; }
+.embed-shell h1 { margin: 0 0 4px; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.embed-shell > .wolv-scope { margin: 0 0 12px; }
+.embed-controls { position: sticky; top: 0; z-index: 3; background: #faf9f7; padding: 5px 0; }
+.embed-filter { border: 1px solid #e7e5e5; border-radius: 12px; background: #fff; }
+.embed-filter summary { cursor: pointer; color: #725300; font-weight: 700; padding: 10px 12px; }
+.filter-hint { color: #71695d; font-size: .75rem; font-weight: 400; }
+.embed-filter .title-filters { border: 0; box-shadow: none; margin: 0; padding-top: 0; }
+.embed-controls .title-views { margin: 8px 0 4px; }
+.embed-controls .title-views button { flex: 1; padding: .6rem .45rem; }
+.embed-source { margin-top: 16px !important; }
+@media(max-width: 480px) {
+ .embed-shell { width: calc(100% - 16px); }
+ .title-table th, .title-table td { padding: .5rem .45rem; font-size: .85rem; }
+ .embed-controls .title-views { gap: 4px; }
+ .embed-controls .title-views button { font-size: .78rem; }
+}

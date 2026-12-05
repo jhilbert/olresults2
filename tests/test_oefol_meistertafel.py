@@ -40,8 +40,8 @@ class MeistertafelTests(unittest.TestCase):
         combined = source.combined_data()
         new = [a for a in combined['awards'] if a['year'] == 2026]
         self.assertEqual(len(new), 259)
-        self.assertEqual([a for a in combined['awards'] if a['year'] != 2026], self.data['awards'])
-        self.assertEqual([r for r in combined['source_rows'] if r['year'] != 2026], self.data['source_rows'])
+        self.assertEqual([a for a in combined['awards'] if a['year'] != 2026 and not a['id'].startswith('tablepress-supplement-')], self.data['awards'])
+        self.assertEqual([r for r in combined['source_rows'] if r['year'] != 2026 and not r['id'].startswith('tablepress-supplement-')], self.data['source_rows'])
         self.assertFalse([r for r in combined['source_rows'] if r['kind'] == 'unclassified'])
         by_id = {a['id']:a for a in new}
         self.assertEqual((by_id['tablepress-80:row-213']['discipline'], by_id['tablepress-80:row-213']['format']), ('MTBO', 'Massenstart'))
@@ -50,6 +50,25 @@ class MeistertafelTests(unittest.TestCase):
         self.assertEqual(by_id['tablepress-80:row-3']['members'][0]['display_name'], 'Jasmina GASSNER')
         self.assertEqual(by_id['tablepress-80:row-261']['club'], 'Orienteering Imst Oberland')
         self.assertIn('source_note:nicht in der Ergebnisliste', by_id['tablepress-80:row-261']['notes'])
+
+    def test_2019_supplements_preserve_tied_titles_without_duplicates(self):
+        awards = source.combined_data()['awards']
+        extra = [a for a in awards if a['id'].startswith('tablepress-supplement-')]
+        self.assertEqual(len([a for a in extra if a['discipline'] == 'MTBO']), 40)
+        self.assertEqual(len([a for a in extra if a['discipline'] == 'Ski-O']), 36)
+        tied = [a for a in extra if a['format'] == 'MTBO Sprint' and a['title_type'] == 'ÖSTM' and a['gender'] == 'female']
+        self.assertEqual({a['members'][0]['name'] for a in tied}, {'Marina REINER', 'Sonja ZINKL'})
+        self.assertEqual({a['club'] for a in tied}, {'NF Villach Orienteering', 'LZ Omaha'})
+        self.assertEqual(len({a['id'] for a in awards}), len(awards))
+
+    def test_2019_ol_csv_matches_existing_titles_and_team_members(self):
+        filename = '16-OL-Meistertafel-2019-2022-12-13.csv'
+        extra = source.imported_csv_2019(filename, (source.SUPPLEMENT_DIR / filename).read_bytes())['awards']
+        old = [a for a in self.data['awards'] if a['year'] == 2019 and a['discipline'] == 'OL']
+        def signature(a):
+            return (a['format'], a['title_type'], (a['category'] or '').strip(),
+                    tuple(sorted(m['name'].casefold() for m in a['members'])), a['club'])
+        self.assertEqual(sorted(map(signature, extra)), sorted(map(signature, old)))
 
     def test_2014_malformed_rowspan_does_not_eat_next_title(self):
         a = self.by_id['tablepress-18:row-149']
