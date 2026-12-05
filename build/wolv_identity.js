@@ -5,9 +5,9 @@ const key=s=>String(s||'').trim().replace(/\s+/g,' ').normalize('NFC').toLocaleL
 const clubAliases={
  'nf wien':'Naturfreunde Wien','tvn':'Naturfreunde Wien','tvn wien':'Naturfreunde Wien',
  'wat':'WAT-OL','wat ol':'WAT-OL','wat-ol':'WAT-OL',
- 'olc tyrolia ww':'OLC Wienerwald','olc tyrolia':'OLC Wienerwald','olc wienerw.':'OLC Wienerwald','olc wienerw':'OLC Wienerwald','olc wwald':'OLC Wienerwald','olv wienerwald':'OLC Wienerwald',
+ 'olc':'OLC Wienerwald','olc wien':'OLC Wienerwald','oc wienerwald':'OLC Wienerwald','wienerwald':'OLC Wienerwald','olc-tyrolia-wienerwald':'OLC Wienerwald','olc tyrolia ww':'OLC Wienerwald','olc tyrolia':'OLC Wienerwald','olc wienerw.':'OLC Wienerwald','olc wienerw':'OLC Wienerwald','olc wwald':'OLC Wienerwald','olv wienerwald':'OLC Wienerwald',
  'olg ströck':'OLG Ströck Wien','olt transdan.':'OLT Transdanubien','olt transdan':'OLT Transdanubien',
- 'svd':'SV Donaustadt','usc theres.':'USC Theresianum',
+ 'svd':'SV Donaustadt','usc theres.':'USC Theresianum','sc theresianum':'USC Theresianum','atv gerst':'ATV Gersthof',
 };
 function canonicalClub(name){return clubAliases[key(name)]||String(name||'').trim();}
 function knownIdentity(name){const id=titles.personKey({name,source_row:''});return id.startsWith('confirmed:')?id:null;}
@@ -28,6 +28,10 @@ const confirmedWolvAliases={
 const confirmedOtherClubs={
  'wat-ol|franz glaner':'2314','wat-ol|franzi glaner':'2314',
  'wat-ol|wolfi siegert':'2596',
+ 'wat-ol|brigitte gschöpf':'1817','wat-ol|brie gschöpf':'1817',
+ 'wat-ol|sabine wareyka':'8519',
+ 'olc wienerwald|wolfgang waldhäusl':'1206',
+ 'olc wienerwald|werner burmann':'1127','öwsc|werner burmann':'1127',
  'olc wienerwald|elisabeth knapp':'1093','öwsc|elisabeth nagy':'1093',
 };
 function createResolver(users, personIds, evidence=[]){
@@ -41,7 +45,9 @@ function createResolver(users, personIds, evidence=[]){
   let matches=[];
   let basis='';
   const confirmed=(canonicalClub(club)==='Naturfreunde Wien'&&confirmedWolvAliases[key(raw)])||confirmedOtherClubs[`${key(canonicalClub(club))}|${key(raw)}`]||alias?.match(/^confirmed:(\d+)$/)?.[1];
-  if(direct && direct.length===1 && byId.has(direct[0])) {matches=[byId.get(direct[0])];basis='ANNE-Identifikator';}
+  const confirmedBurmann=key(raw)==='werner burmann'&&canonicalClub(club)==='OLC Wienerwald'&&String(member.id)==='1127'&&direct?.length===2&&direct.includes('1127')&&direct.includes('8710');
+  if(confirmedBurmann&&byId.has('1127')){matches=[byId.get('1127')];basis='Bestätigte Identität; ÖFOL-IDs 1127 und 8710';}
+  else if(direct && direct.length===1 && byId.has(direct[0])) {matches=[byId.get(direct[0])];basis='ANNE-Identifikator';}
   else if((!member.id||(!direct&&String(member.id).startsWith('-')))&&confirmed&&byId.has(confirmed)){matches=[byId.get(confirmed)];basis='Bestätigte Namensvariante und ÖFOL-ID';}
   else if(!member.id){
    const candidates=(alias?byAlias.get(alias):(byName.get(key(raw))||byFoldedName.get(nameFold(raw))))||[];
@@ -59,6 +65,7 @@ function createResolver(users, personIds, evidence=[]){
   const ambiguous=ids.length>1;
   const personKey=alias||(user?`oefol:${user.oefol_id}`:member.id?`anne:${member.id}`:`unresolved:${key(raw)}|${key(canonicalClub(club))}${ambiguous?`|${awardId}`:''}`);
   return {...member,source_name:raw,display_name:label,person_key:personKey,
+   ...(confirmedBurmann?{oefol_ids:['1127','8710']}:{}),
    ...(user?{oefol_id:String(user.oefol_id),identity_basis:basis}:
      {identity_basis:alias?'Bestätigte Namensvariante':'Identität nicht eindeutig zugeordnet'})};
  }

@@ -11,7 +11,7 @@ const python=`import json,sqlite3,sys\nc=sqlite3.connect('file:'+sys.argv[1]+'?m
 const ctx=vm.createContext({window:{OLRDomainRules:rules},document:{getElementById:()=>({})},location:{search:''},localStorage:{getItem:()=>null},URLSearchParams,
  runSql:(sql,params)=>JSON.parse(execFileSync('python3',['-c',python,db,sql,JSON.stringify(params)],{encoding:'utf8',maxBuffer:50*1024*1024}))});
 vm.runInContext(source.slice(0,boot)+`\nquery=(sql,params=[])=>runSql(sql,params); globalThis.results=fetchRegionalPodiums({jurisdiction:'WIEN',dw:{sql:'',params:[]}});`,ctx);
-const clubNames=['Naturfreunde Wien','OLT Transdanubien','OLC Wienerwald','OLC Wienerw.','OLC Wienerw','OLC WWald','OLV Wienerwald','OLC Tyrolia WW','OLC Tyrolia','MTV Hernals','OLG Ströck Wien','OLG Ströck','SC Theresianum','USC Theresianum','USC Theres.','OLT Transdan.','OLT Transdan','NF Wien','TVN','WATV','WAT','SVD','ÖWSC','OLC'];
+const clubNames=['Naturfreunde Wien','OLT Transdanubien','OLC Wienerwald','OLC-Tyrolia-Wienerwald','OLC Wienerw.','OLC Wienerw','OLC WWald','OLV Wienerwald','OC Wienerwald','OLC Wien','OLC Tyrolia WW','OLC Tyrolia','MTV Hernals','OLG Ströck Wien','OLG Ströck','SC Theresianum','USC Theresianum','USC Theres.','OLT Transdan.','OLT Transdan','NF Wien','TVN','WATV','WAT','SVD','ÖWSC','OLC'];
 function person(s){s=s.trim().replace(/^(?:-\s+)+/,'').replace(/\s+/g,' ');const historic=s.match(/^([A-ZÄÖÜ][A-ZÄÖÜß\-]+)\s+\([A-ZÄÖÜß\-]+\)\s+(.+)$/u);if(historic)return `${historic[2]} ${historic[1]}`;const m=s.match(/^([A-ZÄÖÜ][A-ZÄÖÜß\-]+(?:\s+[A-ZÄÖÜ][A-ZÄÖÜß\-]+)*)\s+(.+)$/u);return m?`${m[2]} ${m[1]}`:s;}
 function historical(text){
  let club='', names=text.trim().replace(/\s*\*\)\s*$/, '');

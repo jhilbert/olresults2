@@ -6,8 +6,14 @@ const users=[{oefol_id:42,first_name:'Anna',last_name:'Beispiel',active_membersh
 test('historische Vereine eindeutig zuordnen und WATV getrennt halten',()=>{
  assert.equal(canonicalClub('TVN'),'Naturfreunde Wien');
  assert.equal(canonicalClub('OLC Tyrolia'),'OLC Wienerwald');
+ assert.equal(canonicalClub('OLC'),'OLC Wienerwald');
+ assert.equal(canonicalClub('OLC Wien'),'OLC Wienerwald');
+ assert.equal(canonicalClub('OLC-Tyrolia-Wienerwald'),'OLC Wienerwald');
+ assert.equal(canonicalClub('ATV Gerst'),'ATV Gersthof');
  assert.equal(canonicalClub('WAT'),'WAT-OL');
  assert.equal(canonicalClub('WATV'),'WATV');
+ assert.equal(canonicalClub('SC Theresianum'),'USC Theresianum');
+ assert.notEqual(canonicalClub('WATV'),canonicalClub('WAT-OL'));
 });
 test('historische Namen nur mit eindeutig passendem Verein einer ID zuordnen',()=>{
  const r=createResolver(users,new Map());
@@ -46,4 +52,21 @@ test('bestätigte historische Schreibweisen und zeitnahe Vereinsbelege',()=>{
  assert.equal(r.resolve({name:'Annika GASSNER'},'TVN','a',2009).oefol_id,'1686');
  assert.equal(r.resolve({name:'Anna Beispiel'},'TVN','a',2009).oefol_id,'42');
  assert.equal(r.resolve({name:'Anna Beispiel'},'TVN','a',1990).oefol_id,undefined);
+});
+test('vier bestätigte Personen zusammenführen und Vereinswechsel erhalten',()=>{
+ const persons=[{oefol_id:1127,first_name:'Werner',last_name:'Burmann'},
+  {oefol_id:8710,first_name:'Werner',last_name:'Burmann'},
+  {oefol_id:1817,first_name:'Brië',last_name:'Gschöpf'},
+  {oefol_id:8519,first_name:'Sabine',last_name:'Wareyka-Glaner'},
+  {oefol_id:1206,first_name:'Wolfgang',last_name:'Waldhäusl'}];
+ const r=createResolver(persons,new Map([['1127',['1127','8710']],['1817',['1817']],['8519',['8519']],['1206',['1206']]]));
+ const werner=r.resolve({id:'1127',name:'Werner Burmann'},'OLC Wienerwald');
+ assert.deepEqual(werner.oefol_ids,['1127','8710']);
+ assert.equal(werner.person_key,r.resolve({name:'Werner BURMANN'},'OLC').person_key);
+ assert.equal(werner.person_key,r.resolve({name:'Werner BURMANN'},'ÖWSC').person_key);
+ assert.equal(r.resolve({name:'Brigitte GSCHÖPF'},'WAT').person_key,r.resolve({id:'1817',name:'Brië Gschöpf'},'WAT-OL').person_key);
+ assert.equal(r.resolve({name:'Brigitte GSCHÖPF'},'WAT').display_name,'Brië GSCHÖPF');
+ assert.equal(r.resolve({id:'-123',name:'Sabine Wareyka'},'WAT').person_key,r.resolve({id:'8519',name:'Sabine Wareyka-Glaner'},'WAT-OL').person_key);
+ assert.equal(r.resolve({name:'Wolfgang WALDHÄUSL'},'OLC').person_key,r.resolve({id:'1206',name:'Wolfgang Waldhäusl'},'Naturfreunde Wien').person_key);
+ assert.equal(canonicalClub('OLC'),'OLC Wienerwald');
 });

@@ -49,5 +49,6 @@
 .title-medal-table .medal-bronze { background:#fbefe8; }
 .title-medal-table .medal-total { font-weight:700; }
 .title-expand { color:#754f00; border:0; background:none; padding:0; cursor:pointer; font-weight:700; text-align:left; }
+.wolv-former { color:#71695d; font-weight:400; font-size:.86em; }
 .title-rank { color:#898177; font-size:.85em; }
 #wolv-titles[hidden],#wolv-check[hidden],.title-table tr[hidden] { display:none; }
