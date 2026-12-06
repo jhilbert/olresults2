@@ -76,6 +76,19 @@ class MeistertafelTests(unittest.TestCase):
                          ('OL','Mannschaft','bis 18','ÖM','NF Wien'))
         self.assertEqual([m['name'] for m in a['members']], ['Florian KURZ','Dominik JANDL','Clemens WOLFRAM'])
 
+    def test_confirmed_1977_1987_and_1991_1998_title_types(self):
+        relay = self.by_id['tablepress-55:row-32']
+        self.assertEqual((relay['year'], relay['gender'], relay['category'], relay['source_title_type'], relay['title_type']),
+                         (1977, 'female', 'ab 17', 'ÖM', 'ÖSTM'))
+        self.assertEqual(self.by_id['tablepress-54:row-35']['title_type'], 'ÖSTM')
+        for n in (19,20,21,22):
+            a = self.by_id[f'tablepress-45:row-{n}']
+            self.assertEqual((a['year'], a['format'], a['source_title_type'], a['title_type']), (1987,'OL','ÖSTM','ÖM'))
+        for y in range(1991,1999):
+            rows = [a for a in self.data['awards'] if a['year']==y and a['format']=='Nacht-OL' and a['category']=='H 45']
+            self.assertEqual(len(rows), 1)
+            self.assertEqual((rows[0]['source_title_type'], rows[0]['title_type']), ('ÖSTM','ÖM'))
+
     def test_2022_skio_sprint_walther_category_preserves_source(self):
         a = self.by_id['tablepress-7:row-194']
         self.assertEqual((a['category'], a['gender']), ('ab 35', 'female'))

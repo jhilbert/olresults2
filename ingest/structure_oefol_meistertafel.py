@@ -361,6 +361,26 @@ def structure(raw, expected_sha=SOURCE_SHA256, only_year=None):
                                           for n in member_names(continuation, fmt))
                 current['source_rows'].append(source_id)
                 rec.update(kind='continuation',award_id=current['id']); continue
+    # User-confirmed corrections are pinned to source row, year, discipline,
+    # format, category and original title, leaving source rows untouched.
+    corrections = {
+        'tablepress-55:row-32': (1977, 'Staffel', 'ab 17', 'ÖM', 'ÖSTM'),
+        **{f'tablepress-45:row-{n}': (1987, 'OL', category, 'ÖSTM', 'ÖM')
+           for n, category in ((19, 'ab 45'), (20, 'ab 45'), (21, 'ab 50'), (22, 'ab 55'))},
+        **{f'tablepress-{table}:row-{row}': (year, 'Nacht-OL', 'H 45', 'ÖSTM', 'ÖM')
+           for year, table, row in ((1991,41,49), (1992,40,50), (1993,39,51),
+                                    (1994,38,73), (1995,37,77), (1996,36,72),
+                                    (1997,35,79), (1998,34,72))},
+    }
+    for award in awards:
+        correction = corrections.get(award['id'])
+        if not correction: continue
+        year, fmt, category, old, new = correction
+        if (award['year'], award['discipline'], award['format'], award['category'], award['title_type']) != (year, 'OL', fmt, category, old):
+            raise ValueError(f"Titelkorrektur passt nicht mehr zur Quelle: {award['id']}")
+        award['source_title_type'] = old
+        award['title_type'] = new
+        award['notes'].append('title_type_corrected_user_confirmation_2026-12-06')
     return {'schema_version':1,'source_url':SOURCE_URL,'source_sha256':expected_sha,
             'source_snapshot':'data/review/archived_sources/oefol/meistertafel-2026-11-22.html',
             'scope':'Quellenabschrift; keine OLResults-Personenverknüpfung oder automatische Vergabe.',
