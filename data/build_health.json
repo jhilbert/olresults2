@@ -10,12 +10,12 @@
     "championship_rule_set": 10,
     "championship_source_entry": 746,
     "club_jurisdiction": 54,
-    "event": 3693,
+    "event": 3696,
     "national_minimum_starters": 3222,
     "official_national_title": 254,
     "person": 29560,
     "person_alias": 35719,
-    "person_club_membership": 11610,
+    "person_club_membership": 11612,
     "person_identifier": 3653,
     "person_redirect": 19314,
     "person_tombstone": 6712,
@@ -32,7 +32,7 @@
     "decisions": 1739,
     "people": 135
   },
-  "logical_sha256": "588062752a70c82dad00796556bb66e15fecaafbe51fac3dcb1fe6db83bb9cb7",
+  "logical_sha256": "d2e7e160d11cee126d6f40e496513653a7692571474d669ed5d123efda5d3382",
   "quality": {
     "awards_without_positive_eligibility": 0,
     "club_evidence_mismatch": 0,
