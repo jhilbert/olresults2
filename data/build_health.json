@@ -13,26 +13,26 @@
     "event": 3696,
     "national_minimum_starters": 3222,
     "official_national_title": 254,
-    "person": 29564,
-    "person_alias": 35723,
+    "person": 29566,
+    "person_alias": 35727,
     "person_club_membership": 11612,
     "person_identifier": 3653,
     "person_redirect": 19314,
     "person_tombstone": 6712,
     "regional_award_hold": 15,
     "regional_category_mapping": 4339,
-    "result": 256137,
+    "result": 256270,
     "result_club_evidence": 877,
-    "result_list": 26468,
-    "source_document": 1861,
-    "stage": 1638,
+    "result_list": 26471,
+    "source_document": 1862,
+    "stage": 1639,
     "verification_assertion": 695
   },
   "eligibility": {
     "decisions": 1739,
     "people": 135
   },
-  "logical_sha256": "319d5db8e0c55d2b9003f587527b9bd0237d54a41294cdb33a121432e0a127cb",
+  "logical_sha256": "3ededa08255321c09b7d5a2046589320cbc6b03bda2ddfdd5bf30cb3912fd10c",
   "quality": {
     "awards_without_positive_eligibility": 0,
     "club_evidence_mismatch": 0,
@@ -56,7 +56,7 @@
   },
   "result_by_kind": {
     "family": 3945,
-    "individual": 225148,
+    "individual": 225281,
     "pair": 3012,
     "relay": 18639,
     "team": 5393
@@ -68,7 +68,7 @@
     "liveresultat": 1254,
     "sportident-center": 48,
     "sportsoftware-html": 114084,
-    "sportsoftware-pdf": 105251,
+    "sportsoftware-pdf": 105384,
     "sportsoftware-text": 3849
   },
   "schema_version": 14
