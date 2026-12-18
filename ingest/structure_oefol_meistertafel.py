@@ -21,6 +21,16 @@ SOURCE_SHA256 = '0bd215192f8c15da76062c1c47144a52f488af812e3de910728e58130651cb7
 SNAPSHOT_2026 = ROOT / 'data/review/archived_sources/oefol/meistertafel-2026-11-25.html'
 SHA256_2026 = 'c0423643da0e44dcfb117f8d2547065b255201002628b0b1c3420576ed92d0ea'
 SUPPLEMENT_DIR = ROOT / 'data/review/archived_sources/oefol/supplement-2026-12-03'
+SPORTJAHRBUCH_DIR = ROOT / 'data/review/archived_sources/oefol/sportjahrbuch-2001-2002'
+HISTORIC_XLSX_DIR = ROOT / 'data/review/archived_sources/oefol/supplement-2001-2002'
+HISTORIC_XLSX_SHA256 = {
+    'quelle-2000-2001.xlsx': 'dbb926265801cb5c00c7fd2eb5e9f295d3bc08419870b3f9d1adacd1343cfd9e',
+    'quelle-2002.xlsx': '3378a2e5e3ba1acdc68981827432636e62bbfda97047d6cfaf9674e2403c4158',
+}
+SPORTJAHRBUCH_SHA256 = {
+    2001: 'b168efa802fcf633bc6c9f3241f60e612979e2de9e241676045eeaf7a84ce1a7',
+    2002: 'dc2e4e521aa3e2189a8788e1d04b0ea5d37db2ce40b5738602db14f45663533a',
+}
 SUPPLEMENTS = {
     '16-OL-Meistertafel-2019-2022-12-13.csv': '8f00cd3f2106b78a42180bd273d9e32d664fd1d91c57edc8c7b4fc13bdbe778f',
     '17-MTBO-Meistertafel-2019-2022-12-13.csv': '1318b173e7d949a1e286c045aa803dc9d91dbac113e1ec22a17ebbaed0aa471c',
@@ -451,6 +461,80 @@ def combined_data():
             original['awards'][at:at] = extra['awards']
             row_at = max(i for i, row in enumerate(original['source_rows']) if row['year'] == 2019) + 1
             original['source_rows'][row_at:row_at] = extra['source_rows']
+    # The user's 2026 workbooks replace the provisional yearbook transcription.
+    # Row numbers are retained so every imported award is traceable to Excel.
+    for filename, checksum in HISTORIC_XLSX_SHA256.items():
+        path = HISTORIC_XLSX_DIR / filename
+        if hashlib.sha256(path.read_bytes()).hexdigest() != checksum:
+            raise ValueError(f'Source workbook changed: {filename}')
+        original['additional_sources'].append({'year': 2001 if '2000-2001' in filename else 2002,
+            'source_snapshot': str(path.relative_to(ROOT)), 'source_sha256': checksum,
+            'role': 'Vom Nutzer bereitgestellte ÖM-Quelle'})
+    raw_tsv = HISTORIC_XLSX_DIR / 'source-rows.tsv'
+    if hashlib.sha256(raw_tsv.read_bytes()).hexdigest() != 'e88b998feb9700b986dc8f73975234499e13c719e9a0bb2c64c69b368b98d5aa':
+        raise ValueError('Historical workbook export changed; recheck source transcription')
+    with raw_tsv.open(encoding='utf-8', newline='') as f:
+        entries = list(csv.DictReader(f, delimiter='\t'))
+    seen = set()
+    for entry in entries:
+        year = int(entry['year'])
+        # Two senior night classes are mislabeled Staatsmeisterschaft in the
+        # supplied workbooks. The contemporary yearbooks identify both as ÖM.
+        senior_night = (year, entry['sheet'], entry['row']) in {
+            (2001, 'Tabelle1', '225'), (2002, 'Tabelle1', '87')}
+        if entry['title'] != 'Meisterschaft' and not senior_night:
+            continue
+        # These are already present as ÖSTM, despite the workbook's ÖM label.
+        category = entry['category'].strip()
+        fmt = entry['format'].strip()
+        if ((year, fmt, category) in {(2001,'Sprint','D 19 E'), (2001,'Sprint','H 21 E'),
+                                      (2002,'Sprint','D 19 E'), (2002,'Sprint','H 21 E'),
+                                      (2002,'Ski-O Sprint','D 19')}):
+            continue
+        ski_sprint_state = (year, fmt, category) in {
+            (2001, 'Ski-O Sprint', 'D 19'), (2001, 'Ski-O Sprint', 'H 19')}
+        first, last = entry['first_or_team'].strip(), entry['last'].strip()
+        if not first and not last:
+            continue  # The workbook leaves eight 2001 Ski-O classes blank.
+        disc = {'OL':'OL', 'Ski-O':'Ski-O', 'MTB-O':'MTBO'}[entry['discipline']]
+        format_name = {'OL':'Tag-OL', 'OL-lang':'Langstrecken-OL', 'MTB-O':'MTBO'}.get(fmt, fmt)
+        if re.fullmatch(r'[DH] (?:35|40|45|50|55|60|65|70|75|80)', category):
+            category += '-'
+        is_team = team_format(format_name)
+        names = [x.strip() for x in first.split(',') if x.strip()] if not last else [f'{first} {last}'.strip()]
+        parts = [names] if is_team or len(names) == 1 else [[name] for name in names]
+        for i, people in enumerate(parts):
+            if disc == 'OL' and format_name == 'Tag-OL':
+                source_id = f'sportjahrbuch-{year}:tag-ol:{category.replace(" ", "_")}'
+            else:
+                source_id = f'excel-{year}:{entry["sheet"]}:row-{entry["row"]}' + (f':tie-{i+1}' if len(parts)>1 else '')
+            if source_id in seen:
+                raise ValueError(f'Duplicate workbook award ID: {source_id}')
+            seen.add(source_id)
+            path = HISTORIC_XLSX_DIR / entry['source_file']
+            snapshot = str(path.relative_to(ROOT))
+            original['awards'].append({'id':source_id, 'year':year, 'discipline':disc,
+                'format':format_name, 'category':category, 'title_type':'ÖSTM' if ski_sprint_state else 'ÖM',
+                'title_text':entry['title'], 'gender':'female' if category.startswith('D') else 'male',
+                'club':entry['club'].strip() or None,
+                'members':[{'name':name, 'source_row':source_id} for name in people],
+                'source_rows':[source_id], 'notes':['user_supplied_workbook_2001_2002'] + (['source_title_corrected_senior_class_yearbook'] if senior_night else []) + (['source_title_corrected_ski_sprint_user_yearbook'] if ski_sprint_state else []),
+                'printed_names':', '.join(people), 'source_snapshot':snapshot})
+            original['source_rows'].append({'id':source_id, 'year':year,
+                'cells':[{'text':entry[k]} for k in ('discipline','title','format','category','first_or_team','last','club','extra_1','extra_2')],
+                'kind':'award', 'award_id':source_id, 'source_snapshot':snapshot,
+                'original_sheet':entry['sheet'], 'original_row':int(entry['row'])})
+    # 2001 D-12 is absent in Excel but explicitly named in the yearbook.
+    extra_id = 'sportjahrbuch-2001:tag-ol:D_-12'
+    if extra_id not in seen:
+        snapshot = str((SPORTJAHRBUCH_DIR / 'sportjahrbuch-2001-orientierung.pdf').relative_to(ROOT))
+        original['awards'].append({'id':extra_id,'year':2001,'discipline':'OL','format':'Tag-OL',
+            'category':'D -12','title_type':'ÖM','title_text':'Österreichische Meister',
+            'gender':'female','club':'ASKÖ Henndorf','members':[{'name':'Elisa Elstner','source_row':extra_id}],
+            'source_rows':[extra_id],'notes':['sportjahrbuch_visual_transcription','club_crosschecked_other_meistertafel_years'],
+            'printed_names':'Elisa Elstner','source_snapshot':snapshot})
+        original['source_rows'].append({'id':extra_id,'year':2001,'cells':[{'text':'D -12'},{'text':'Elisa Elstner'},{'text':'S'}],
+            'kind':'award','award_id':extra_id,'source_snapshot':snapshot})
     return original
 
 

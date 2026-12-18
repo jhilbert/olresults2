@@ -40,8 +40,9 @@ class MeistertafelTests(unittest.TestCase):
         combined = source.combined_data()
         new = [a for a in combined['awards'] if a['year'] == 2026]
         self.assertEqual(len(new), 259)
-        self.assertEqual([a for a in combined['awards'] if a['year'] != 2026 and not a['id'].startswith('tablepress-supplement-')], self.data['awards'])
-        self.assertEqual([r for r in combined['source_rows'] if r['year'] != 2026 and not r['id'].startswith('tablepress-supplement-')], self.data['source_rows'])
+        additions = ('tablepress-supplement-', 'sportjahrbuch-', 'excel-')
+        self.assertEqual([a for a in combined['awards'] if a['year'] != 2026 and not a['id'].startswith(additions)], self.data['awards'])
+        self.assertEqual([r for r in combined['source_rows'] if r['year'] != 2026 and not r['id'].startswith(additions)], self.data['source_rows'])
         self.assertFalse([r for r in combined['source_rows'] if r['kind'] == 'unclassified'])
         by_id = {a['id']:a for a in new}
         self.assertEqual((by_id['tablepress-80:row-213']['discipline'], by_id['tablepress-80:row-213']['format']), ('MTBO', 'Massenstart'))
@@ -50,6 +51,39 @@ class MeistertafelTests(unittest.TestCase):
         self.assertEqual(by_id['tablepress-80:row-3']['members'][0]['display_name'], 'Jasmina GASSNER')
         self.assertEqual(by_id['tablepress-80:row-261']['club'], 'Orienteering Imst Oberland')
         self.assertIn('source_note:nicht in der Ergebnisliste', by_id['tablepress-80:row-261']['notes'])
+
+    def test_historical_workbook_tag_ol_is_deduplicated(self):
+        data = source.combined_data()
+        extra = [a for a in data['awards'] if a['id'].startswith('sportjahrbuch-')]
+        self.assertEqual({y: sum(a['year'] == y for a in extra) for y in (2001, 2002)}, {2001: 21, 2002: 22})
+        self.assertTrue(all((a['format'], a['title_type']) == ('Tag-OL', 'ÖM') for a in extra))
+        self.assertEqual(len({a['id'] for a in extra}), len(extra))
+        self.assertEqual(next(a for a in extra if a['id'] == 'sportjahrbuch-2002:tag-ol:H_60-')['club'], 'NF Wien')
+        self.assertEqual(next(a for a in extra if a['id'] == 'sportjahrbuch-2002:tag-ol:D_15-16')['members'][0]['name'], 'Michaela Zechner')
+        self.assertEqual(next(a for a in extra if a['id'] == 'sportjahrbuch-2002:tag-ol:D_13-14')['club'], 'HSV Absam')
+
+    def test_historical_workbook_teams_ties_and_staatsmeister(self):
+        awards = source.combined_data()['awards']
+        by_id = {a['id']: a for a in awards}
+        team = by_id['excel-2001:Tabelle1:row-235']
+        self.assertEqual(team['title_type'], 'ÖM')
+        self.assertEqual(len(team['members']), 3)
+        self.assertEqual(team['club'], 'TV Fürstenfeld')
+        tied = [a for a in awards if a['id'].startswith('excel-2001:Tabelle1:row-218:tie-')]
+        self.assertEqual({a['members'][0]['name'] for a in tied}, {'Manuela Cerwenka', 'Stephanie Kellner'})
+        self.assertTrue(all(len(a['members']) == 1 for a in tied))
+        for row in (25, 36, 133):
+            self.assertNotIn(f'excel-2002:Tabelle1:row-{row}', by_id)
+        self.assertEqual(by_id['sportjahrbuch-2001:tag-ol:H_17-18']['members'][0]['name'], 'Florian Arthofer')
+        for year, row in ((2001,225), (2002,87)):
+            senior = by_id[f'excel-{year}:Tabelle1:row-{row}']
+            self.assertEqual((senior['category'], senior['title_type']), ('H 45-', 'ÖM'))
+            self.assertIn('source_title_corrected_senior_class_yearbook', senior['notes'])
+        for row, name in ((265, 'Regina Habenicht'), (270, 'Markus Buchtele')):
+            champion = by_id[f'excel-2001:Tabelle1:row-{row}']
+            self.assertEqual((champion['title_type'], champion['members'][0]['name']), ('ÖSTM', name))
+            self.assertIn('source_title_corrected_ski_sprint_user_yearbook', champion['notes'])
+        self.assertEqual(len(by_id), len(awards))
 
     def test_2019_supplements_preserve_tied_titles_without_duplicates(self):
         awards = source.combined_data()['awards']
@@ -303,12 +337,12 @@ class MeistertafelTests(unittest.TestCase):
         c = next(c for c in overlay['confirmations'] if c['source_row'] == a['id'])
         self.assertEqual((c['source_name'], c['first_name'], c['last_name']), ('Arbter Vera', 'Vera', 'Arbter'))
 
-    def test_agata_hejjas_matches_agota_with_original_preserved(self):
+    def test_2001_hejjas_is_fruzsi_with_original_preserved(self):
         a = self.by_id['tablepress-31:row-9']
         self.assertEqual(a['members'][0]['name'], 'Agata HEJJAS')
         overlay = json.loads((ROOT / 'site/oefol/person-display.json').read_text())
         c = next(c for c in overlay['confirmations'] if c['source_row'] == a['id'])
-        self.assertEqual((c['first_name'], c['last_name']), ('Agota', 'Hejjas'))
+        self.assertEqual((c['first_name'], c['last_name']), ('Fruzsi', 'Hejjas'))
 
     def test_gigon_and_tobler_source_corrections_preserve_provenance(self):
         overlay = json.loads((ROOT / 'site/oefol/person-display.json').read_text())

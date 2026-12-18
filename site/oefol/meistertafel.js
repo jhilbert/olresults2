@@ -290,7 +290,7 @@
   async function init() {
     try {
       const base = document.body.dataset.sourceBase || '';
-      const [response, displayResponse]=await Promise.all([fetch(`${base}meistertafel.json?v=20261127-11`),fetch(`${base}person-display.json?v=20261128-13`)]);
+      const [response, displayResponse]=await Promise.all([fetch(`${base}meistertafel.json?v=historisch-2001-2002-1`),fetch(`${base}person-display.json?v=historisch-2001-2002-1`)]);
       if (!response.ok || !displayResponse.ok) throw Error(`HTTP ${response.ok ? displayResponse.status : response.status}`);
       data=await response.json();
       const display=await displayResponse.json();
