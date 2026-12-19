@@ -14,25 +14,25 @@
     "national_minimum_starters": 3222,
     "official_national_title": 254,
     "person": 29566,
-    "person_alias": 35727,
+    "person_alias": 35730,
     "person_club_membership": 11612,
     "person_identifier": 3653,
     "person_redirect": 19314,
     "person_tombstone": 6712,
     "regional_award_hold": 15,
     "regional_category_mapping": 4339,
-    "result": 256270,
+    "result": 256293,
     "result_club_evidence": 877,
-    "result_list": 26471,
-    "source_document": 1862,
-    "stage": 1639,
+    "result_list": 26479,
+    "source_document": 1863,
+    "stage": 1640,
     "verification_assertion": 695
   },
   "eligibility": {
     "decisions": 1739,
     "people": 135
   },
-  "logical_sha256": "9e3b3979c04d46c0030cf23af507a00696ae17d4f48bd901c6f037b12eef6331",
+  "logical_sha256": "abf8485080707219697e51c280f77b221c23954e6829f499296f048fe4f78c2e",
   "quality": {
     "awards_without_positive_eligibility": 0,
     "club_evidence_mismatch": 0,
@@ -56,13 +56,13 @@
   },
   "result_by_kind": {
     "family": 3945,
-    "individual": 225281,
+    "individual": 225304,
     "pair": 3012,
     "relay": 18639,
     "team": 5393
   },
   "result_by_source": {
-    "anne-api": 30954,
+    "anne-api": 30977,
     "anne-entry-recovery": 7,
     "club-table": 690,
     "liveresultat": 1254,
