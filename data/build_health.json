@@ -17,7 +17,7 @@
     "person_alias": 35750,
     "person_club_membership": 11620,
     "person_identifier": 3655,
-    "person_redirect": 19312,
+    "person_redirect": 19313,
     "person_tombstone": 6711,
     "regional_award_hold": 15,
     "regional_category_mapping": 4385,
@@ -32,7 +32,7 @@
     "decisions": 1746,
     "people": 135
   },
-  "logical_sha256": "ff66176c74724be8581606767130f3c1fa18d4919ca925c915a7cbeca4a651d3",
+  "logical_sha256": "8731cf40b734315908666249ee387b93330d14e7802cb32dddfcefca2ffbeadd",
   "quality": {
     "awards_without_positive_eligibility": 0,
     "club_evidence_mismatch": 0,
