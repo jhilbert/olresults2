@@ -8,18 +8,18 @@ URL is intentionally a parser-level, explicit operation.
 """
 import argparse
 import json
-import os
 import re
-import ssl
 import sys
 import time
 import urllib.parse
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
 from pathlib import Path
 
-import certifi
+if __name__ == "__main__" and not __package__:
+    from anne_http import get_json
+else:
+    from ingest.anne_http import get_json
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sportsoftware_common import (  # noqa: E402
@@ -28,18 +28,10 @@ from sportsoftware_common import (  # noqa: E402
     is_result_named_attachment,
 )
 
-BASE = os.environ.get("ANNE_BASE_URL", "https://anne-api.oefol.at/v1").rstrip("/")
-HEADERS = {
-    "Accept": "application/json",
-    "User-Agent": "olresults-sync/0.1 (+https://github.com/josefhilbert/olresults)",
-}
-if os.environ.get("ANNE_GATEWAY_TOKEN"):
-    HEADERS["Authorization"] = f"Bearer {os.environ['ANNE_GATEWAY_TOKEN']}"
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "anne"
 REFRESH_DAYS = 30
 WORKERS = 6
-SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
 NATIONAL_CHAMPIONSHIP_RE = re.compile(
     r"(?i)(?<![A-Za-zÄÖÜäöü])(?:Ö|OE)[–-]?(?:ST)?M(?![A-Za-zÄÖÜäöü])|"
     r"\b(?:österreich\w*\s+)?staatsmeister|\bösterreich\w*\s+meisterschaft")
@@ -48,10 +40,8 @@ NATIONAL_CHAMPIONSHIP_RE = re.compile(
 def get(url, retries=3):
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers=HEADERS)
-            with urllib.request.urlopen(req, timeout=30, context=SSL_CONTEXT) as resp:
-                return json.load(resp)
-        except Exception:
+            return get_json(url)
+        except (OSError, ValueError):
             if attempt == retries - 1:
                 raise
             time.sleep(2 * (attempt + 1))
@@ -90,7 +80,7 @@ def merge_event_snapshot(existing, fetched):
 def fetch_events():
     events, page = [], 1
     while True:
-        d = get(f"{BASE}/event?perPage=100&page={page}")
+        d = get(f"/event?perPage=100&page={page}")
         events.extend(d["data"])
         if page >= d["meta"]["lastPage"]:
             break
@@ -119,7 +109,7 @@ def sync_event(event, force, refresh_cutoff):
     results_path = RAW / "results" / f"{eid}.json"
     if event.get("hasOfficialResults") or event.get("hasUnofficialResults"):
         if needs_fetch(results_path, event, force, refresh_cutoff):
-            results_path.write_text(json.dumps(get(f"{BASE}/event/{eid}/results"), ensure_ascii=False))
+            results_path.write_text(json.dumps(get(f"/event/{eid}/results"), ensure_ascii=False))
             fetched.append("results")
     # Not gated on hasOfficialResults/hasUnofficialResults - a legacy event
     # (results only as PDF/HTML attachments, no structured API data at all)
@@ -134,7 +124,7 @@ def sync_event(event, force, refresh_cutoff):
     if event.get("stageCount", 0) > 0:
         stages_path = RAW / "stages" / f"{eid}.json"
         if needs_fetch(stages_path, event, force, refresh_cutoff):
-            stages_path.write_text(json.dumps(get(f"{BASE}/event/{eid}/stages"), ensure_ascii=False))
+            stages_path.write_text(json.dumps(get(f"/event/{eid}/stages"), ensure_ascii=False))
             fetched.append("stages")
     return eid, fetched
 
@@ -217,7 +207,7 @@ def sync_attachments(events, known, force=False, refresh_cutoff=None, event_ids=
         return urllib.parse.urlparse(url).netloc.lower().replace("www.", "") in CLUB_LINK_ALLOWLIST
 
     def check(e):
-        d = get(f"{BASE}/event/{e['id']}/attachments")
+        d = get(f"/event/{e['id']}/attachments")
         if not isinstance(d, list):
             return str(e["id"]), []
         # ANNE sometimes mislabels the actual results page on a club-allowlisted

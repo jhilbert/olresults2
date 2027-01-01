@@ -34,9 +34,20 @@ function anneHeaders(env) {
   const headers = new Headers({
     accept: "application/json",
     "user-agent": "olresults-sync/1.0 (+https://github.com/jhilbert/olresults2)",
+    "x-client-key": env.ANNE_CLIENT_KEY,
   });
+  // Identifying OLResults does not confer the operator's ANNE permissions.
   if (env.ANNE_API_KEY) headers.set("x-api-key", env.ANNE_API_KEY);
   return headers;
+}
+
+async function anneGet(target, env) {
+  // Never forward either custom credential to a redirect target.
+  const res = await fetch(target, { method: "GET", headers: anneHeaders(env), redirect: "manual" });
+  if (res.status >= 300 && res.status < 400) {
+    return jsonResponse({ error: "Unexpected ANNE redirect" }, 502);
+  }
+  return res;
 }
 
 async function proxyAnne(requestUrl, env) {
@@ -44,23 +55,17 @@ async function proxyAnne(requestUrl, env) {
     return jsonResponse({ error: "ANNE path not allowed" }, 404);
   }
   const target = new URL(requestUrl.pathname + requestUrl.search, ANNE_ORIGIN);
-  const upstream = await fetch(target, {
-    method: "GET",
-    headers: anneHeaders(env),
-    redirect: "follow",
+  const upstream = await anneGet(target, env);
+  const headers = new Headers({
+    "content-type": upstream.headers.get("content-type") || "application/json",
   });
-  const headers = new Headers(upstream.headers);
   headers.set("cache-control", "no-store");
   headers.set("x-content-type-options", "nosniff");
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
 async function fetchEligibility(userId, env) {
-  const upstream = await fetch(`${ANNE_ORIGIN}/v1/user/${userId}`, {
-    method: "GET",
-    headers: anneHeaders(env),
-    redirect: "follow",
-  });
+  const upstream = await anneGet(`${ANNE_ORIGIN}/v1/user/${userId}`, env);
   if (!upstream.ok) {
     return jsonResponse({ error: "ANNE eligibility lookup failed", status: upstream.status }, 502);
   }
@@ -389,6 +394,12 @@ export default {
       return restoreEligibility(request, env);
     }
     const eligibilityMatch = url.pathname.match(/^\/eligibility\/(\d+)$/);
+    if (request.method === "GET" && (eligibilityMatch || url.pathname.startsWith("/v1/"))) {
+      if (!env.ANNE_CLIENT_KEY) return jsonResponse({ error: "Missing ANNE client configuration" }, 503);
+      if ((eligibilityMatch || /^\/v1\/user(?:\/|$)/.test(url.pathname)) && !env.ANNE_API_KEY) {
+        return jsonResponse({ error: "Missing ANNE user configuration" }, 503);
+      }
+    }
     if (eligibilityMatch && request.method === "GET") {
       return fetchEligibility(eligibilityMatch[1], env);
     }

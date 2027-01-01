@@ -9,10 +9,14 @@ import argparse
 import json
 import re
 import sqlite3
-import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+if __name__ == "__main__" and not __package__:
+    from anne_http import get_json
+else:
+    from ingest.anne_http import get_json
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "site/data/results.db"
@@ -51,18 +55,7 @@ def relevant_attachments(payload):
 
 
 def fetch(event_id, timeout=20):
-    # System curl uses the platform trust store on macOS, where framework
-    # Python can lack configured CA certificates. Never disable TLS checking.
-    try:
-        response = subprocess.run(["curl", "-fsSL", "--http1.1", "--max-time", str(timeout),
-                                   "--user-agent", "OLResults2-source-audit/1.0",
-                                   BASE.format(event_id)], capture_output=True, check=True,
-                                  timeout=timeout + 2)
-    except subprocess.CalledProcessError as exc:
-        raise OSError(exc.stderr.decode("utf-8", "replace").strip() or str(exc)) from exc
-    except subprocess.TimeoutExpired as exc:
-        raise OSError("ANNE attachment request timed out") from exc
-    return relevant_attachments(json.loads(response.stdout))
+    return relevant_attachments(get_json(f"/event/{event_id}/attachments", timeout=timeout))
 
 
 def refresh(items, existing, fetcher=fetch, delay=0.15):

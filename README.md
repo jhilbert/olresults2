@@ -64,7 +64,7 @@ python3 ingest/parse_sportsoftware_html.py  # parse tier-2 HTML attachments
 python3 ingest/build_source_omission_recoveries.py  # reviewed ANNE-entry DNS supplements
 python3 ingest/anne_user_index.py      # private complete ANNE /user identity snapshot
 python3 build/build_db.py              # build site/data/results.db (pass 1)
-python3 ingest/anne_user_eligibility.py     # sync ÖM/ÖSTM championship eligibility (needs ANNE_API_KEY)
+python3 ingest/anne_user_eligibility.py     # sync ÖM/ÖSTM championship eligibility (protected read)
 python3 build/build_db.py              # rebuild with any newly-decided eligibility (pass 2)
 python3 build/normalized_diff.py        # summarize changed normalized parser output vs git HEAD
 python3 build/quality_report.py --fail-on-blockers  # event/source-grouped quality gate
@@ -111,8 +111,12 @@ with no normalized rows, or normalized rows not selected for publication.
 After a live calendar fetch, pass its JSON with `--external-calendar` to also
 detect event IDs absent from the durable local snapshot.
 
-Direct local access to ANNE remains supported. CI instead sets
-`ANNE_BASE_URL=https://<worker>/v1` and `ANNE_GATEWAY_TOKEN`.
+Direct local imports require `ANNE_CLIENT_KEY` (sent as `X-Client-Key` only
+to `https://anne-api.oefol.at/v1`). Protected reads additionally require
+`ANNE_API_KEY` for user authentication. The [ANNE client registration](https://anne-api.oefol.at/v1/introduction)
+does not grant user permissions. Never put either key in browser code, logs or Git.
+CI instead sets `ANNE_BASE_URL=https://<worker>/v1` and `ANNE_GATEWAY_TOKEN`.
+Only the Worker adds ANNE credentials there. No client ID header is needed.
 
 The automatic sync reads the paginated event list to discover new events. It
 fetches attachment indexes only for previously unknown events and events from
@@ -135,6 +139,7 @@ npx wrangler login
 npx wrangler r2 bucket create olresults-private
 npm run deploy
 npx wrangler secret put SYNC_GATEWAY_TOKEN
+npx wrangler secret put ANNE_CLIENT_KEY
 npx wrangler secret put ANNE_API_KEY
 npx wrangler versions deploy  # activate the latest Secret Change version
 ```
@@ -208,7 +213,7 @@ passport nationality (dual citizenship, long-tenured club membership,
 etc.), which is a more reliable signal than nationality alone (see
 `build/build_db.py`'s `apply_championship_eligibility_overrides`). Requires
 an `ANNE_GATEWAY_TOKEN` in CI; direct local calls can still use an
-`ANNE_API_KEY` from an ANNE account with at least clubManager role.
+`ANNE_CLIENT_KEY` plus an `ANNE_API_KEY` from an ANNE account with at least clubManager role.
 
 It needs to run **between two builds**: it finds candidates (runners with a
 championship tag and a non-Austrian nationality) by querying the database

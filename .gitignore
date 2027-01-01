@@ -3,6 +3,9 @@ node_modules/
 *.pyc
 .DS_Store
 .env.local
+.dev.vars
+.dev.vars.*
+cloudflare/anne-gateway/.wrangler/
 site/data/results.db
 data/raw/anne/files/
 site/data/results.db.gz

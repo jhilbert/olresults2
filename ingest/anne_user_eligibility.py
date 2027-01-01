@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fetch ANNE's authoritative championshipEligibility flag for every runner
 on record with a non-Austrian nationality, via the authenticated
-GET /v1/user/:id endpoint (requires ANNE_API_KEY - a personal API key from
-an ANNE account with clubManager+ role). Caches to
+GET /v1/user/:id endpoint (via gateway or directly with ANNE_CLIENT_KEY
+and ANNE_API_KEY from an ANNE account with clubManager+ role). Caches to
 data/raw/anne/user_eligibility.json, keyed by (ANNE userId, event id).
 
 Why per (person, event) rather than just per person: eligibility isn't a
@@ -45,20 +45,19 @@ script just locked in.
 import json
 import os
 import sqlite3
-import ssl
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
-import certifi
+if __name__ == "__main__" and not __package__:
+    from anne_http import get_json
+else:
+    from ingest.anne_http import get_json
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "anne"
 OUT_PATH = RAW / "user_eligibility.json"
 DB_PATH = ROOT / "site" / "data" / "results.db"
-BASE = os.environ.get("ANNE_BASE_URL", "https://anne-api.oefol.at/v1").rstrip("/")
-SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
 
 
 def scan_foreign_candidates():
@@ -85,21 +84,11 @@ def scan_foreign_candidates():
     return {(pid, str(eid)) for pid, eid in rows}
 
 
-def fetch_eligibility(user_id, api_key=None, gateway_token=None):
-    if gateway_token:
-        gateway_root = BASE[:-3] if BASE.endswith("/v1") else BASE
-        url = f"{gateway_root}/eligibility/{user_id}"
-        headers = {"Authorization": f"Bearer {gateway_token}", "Accept": "application/json",
-                   "User-Agent": "olresults-sync/1.0 (+https://github.com/jhilbert/olresults2)"}
-    else:
-        url = f"{BASE}/user/{user_id}"
-        headers = {"X-API-Key": api_key, "Accept": "application/json",
-                   "User-Agent": "olresults-sync/1.0 (+https://github.com/jhilbert/olresults2)"}
+def fetch_eligibility(user_id):
+    path = "/eligibility" if os.environ.get("ANNE_GATEWAY_TOKEN") else "/user"
     try:
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=20, context=SSL_CONTEXT) as response:
-            d = json.load(response)
-    except Exception:
+        d = get_json(f"{path}/{user_id}", protected=True, timeout=20)
+    except (OSError, ValueError):
         return "error"
     if "championshipEligibility" not in d:
         return "error"
@@ -135,7 +124,7 @@ def main():
     fetched = {}
     for uid, eid in todo:
         if uid not in fetched:
-            fetched[uid] = fetch_eligibility(uid, api_key, gateway_token)
+            fetched[uid] = fetch_eligibility(uid)
             time.sleep(0.1)
         cache.setdefault(str(uid), {})[eid] = fetched[uid]
 

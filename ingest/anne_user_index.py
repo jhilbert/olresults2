@@ -16,39 +16,17 @@ never rewrite a historic result's observed club from it.
 import argparse
 import datetime as dt
 import json
-import os
-import ssl
 import sys
 import time
-import urllib.request
 from pathlib import Path
 
-import certifi
+if __name__ == "__main__" and not __package__:
+    from anne_http import get_json
+else:
+    from ingest.anne_http import get_json
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "raw" / "anne" / "user_index.json"
-BASE = os.environ.get("ANNE_BASE_URL", "https://anne-api.oefol.at/v1").rstrip("/")
-SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
-USER_AGENT = "olresults-identity-sync/1.0 (+https://github.com/jhilbert/olresults2)"
-
-
-def request_headers():
-    gateway_token = os.environ.get("ANNE_GATEWAY_TOKEN")
-    api_key = os.environ.get("ANNE_API_KEY")
-    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
-    if gateway_token:
-        headers["Authorization"] = f"Bearer {gateway_token}"
-    elif api_key:
-        headers["X-API-Key"] = api_key
-    else:
-        raise RuntimeError("ANNE_API_KEY or ANNE_GATEWAY_TOKEN is required")
-    return headers
-
-
-def get_json(url):
-    request = urllib.request.Request(url, headers=request_headers())
-    with urllib.request.urlopen(request, timeout=45, context=SSL_CONTEXT) as response:
-        return json.load(response)
 
 
 def clean_text(value):
@@ -153,7 +131,7 @@ def fetch_all_users():
     users = {}
     total = None
     while True:
-        payload = get_json(f"{BASE}/user?perPage={per_page}&page={page}")
+        payload = get_json(f"/user?perPage={per_page}&page={page}", protected=True, timeout=45)
         if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
             raise RuntimeError(f"unexpected /user response on page {page}")
         meta = payload.get("meta") or {}

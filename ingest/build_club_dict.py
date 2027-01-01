@@ -15,31 +15,20 @@ build_db.py uses those registries, not clubs.json, to canonicalize the
 Vereine feature's club identity - the site's "club" shown on an individual
 result is left exactly as the source spelled it."""
 import json
-import os
 import re
-import ssl
 import time
-import urllib.request
 from pathlib import Path
 
-import certifi
+if __name__ == "__main__" and not __package__:
+    from anne_http import get_json
+else:
+    from ingest.anne_http import get_json
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "anne"
 OUT = ROOT / "data" / "clubs.json"
 OFFICIAL_OUT = ROOT / "data" / "official_clubs.json"
 HISTORICAL_OFFICIAL = ROOT / "data" / "historical_official_clubs.json"
-HEADERS = {"Accept": "application/json",
-           "User-Agent": "olresults-sync/0.1 (+https://github.com/josefhilbert/olresults)"}
-BASE = os.environ.get("ANNE_BASE_URL", "https://anne-api.oefol.at/v1").rstrip("/")
-if os.environ.get("ANNE_GATEWAY_TOKEN"):
-    HEADERS["Authorization"] = f"Bearer {os.environ['ANNE_GATEWAY_TOKEN']}"
-SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
-
-
-def get(url):
-    return json.load(urllib.request.urlopen(
-        urllib.request.Request(url, headers=HEADERS), timeout=30, context=SSL_CONTEXT))
 
 
 def clean(name):
@@ -61,7 +50,7 @@ def main():
     try:
         page = 1
         while True:
-            d = get(f"{BASE}/club?perPage=200&page={page}")
+            d = get_json(f"/club?perPage=200&page={page}")
             data = d if isinstance(d, list) else d.get("data", [])
             for c in data:
                 clubs.add(clean(c.get("name")))
@@ -72,6 +61,9 @@ def main():
                 break
             page += 1
             time.sleep(0.2)
+    except RuntimeError:
+        # A misconfigured client must not overwrite the dictionary with a partial one.
+        raise
     except Exception as e:
         print("warning: /v1/club fetch failed:", e)
 
